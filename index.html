@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flappy Bird Clone</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #222;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            font-family: sans-serif;
+            overflow: hidden;
+        }
+        canvas {
+            background-color: #70c5ce;
+            box-shadow: 0px 0px 20px rgba(0,0,0,0.5);
+            border-radius: 8px;
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="gameCanvas" width="400" height="600"></canvas>
+
+<script>
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+// Game Variables
+let birdY = 300;
+let birdX = 50;
+let birdVelocity = 0;
+const gravity = 0.4;
+const jump = -7;
+const birdRadius = 12;
+
+let pipes = [];
+const pipeWidth = 60;
+const pipeGap = 130;
+let pipeSpeed = 2.5;
+
+let score = 0;
+let gameOver = false;
+let frameCount = 0;
+
+// Input Handler (Supports Keyboard Spacebar & Mobile Screen Taps)
+function handleInput() {
+    if (gameOver) {
+        resetGame();
+    } else {
+        birdVelocity = jump;
+    }
+}
+
+window.addEventListener("keydown", (e) => {
+    if (e.code === "Space") handleInput();
+});
+canvas.addEventListener("touchstart", (e) => {
+    e.preventDefault(); // Prevents double tapping/zooming on mobile
+    handleInput();
+});
+canvas.addEventListener("mousedown", handleInput);
+
+function resetGame() {
+    birdY = 300;
+    birdVelocity = 0;
+    pipes = [];
+    score = 0;
+    gameOver = false;
+    frameCount = 0;
+    loop();
+}
+
+// The Core Game Loop
+function loop() {
+    if (gameOver) {
+        drawGameOver();
+        return;
+    }
+
+    frameCount++;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // 1. Physics: Apply Gravity to Bird
+    birdVelocity += gravity;
+    birdY += birdVelocity;
+
+    // 2. Draw Bird (A simple yellow circle)
+    ctx.beginPath();
+    ctx.arc(birdX, birdY, birdRadius, 0, Math.PI * 2);
+    ctx.fillStyle = "#f4b400"; // Google Yellow
+    ctx.fill();
+    ctx.strokeStyle = "#000";
+    ctx.stroke();
+    ctx.closePath();
+
+    // Floor and Ceiling Collisions
+    if (birdY + birdRadius >= canvas.height || birdY - birdRadius <= 0) {
+        gameOver = true;
+    }
+
+    // 3. Handle Pipes (Generation & Movement)
+    if (frameCount % 100 === 0) {
+        // Randomly generate the height of the top pipe
+        let topPipeHeight = Math.floor(Math.random() * (canvas.height - pipeGap - 100)) + 50;
+        pipes.push({
+            x: canvas.width,
+            top: topPipeHeight,
+            bottom: canvas.height - topPipeHeight - pipeGap,
+            passed: false
+        });
+    }
+
+    for (let i = pipes.length - 1; i >= 0; i--) {
+        pipes[i].x -= pipeSpeed;
+
+        // Draw Top Pipe
+        ctx.fillStyle = "#0f9d58"; // Google Green
+        ctx.fillRect(pipes[i].x, 0, pipeWidth, pipes[i].top);
+        ctx.strokeStyle = "#000";
+        ctx.strokeRect(pipes[i].x, 0, pipeWidth, pipes[i].top);
+
+        // Draw Bottom Pipe
+        ctx.fillRect(pipes[i].x, canvas.height - pipes[i].bottom, pipeWidth, pipes[i].bottom);
+        ctx.strokeRect(pipes[i].x, canvas.height - pipes[i].bottom, pipeWidth, pipes[i].bottom);
+
+        // Collision Detection
+        if (
+            birdX + birdRadius > pipes[i].x && 
+            birdX - birdRadius < pipes[i].x + pipeWidth &&
+            (birdY - birdRadius < pipes[i].top || birdY + birdRadius > canvas.height - pipes[i].bottom)
+        ) {
+            gameOver = true;
+        }
+
+        // Score Tracking
+        if (!pipes[i].passed && pipes[i].x + pipeWidth < birdX) {
+            score++;
+            pipes[i].passed = true;
+        }
+
+        // Delete pipes that go off-screen to keep the game fast
+        if (pipes[i].x + pipeWidth < 0) {
+            pipes.splice(i, 1);
+        }
+    }
+
+    // 4. Draw Score
+    ctx.fillStyle = "#fff";
+    ctx.font = "bold 30px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(score, canvas.width / 2, 50);
+
+    // Call the next frame
+    requestAnimationFrame(loop);
+}
+
+function drawGameOver() {
+    ctx.fillStyle = "rgba(0, 0, 0, 0.5)";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.fillStyle = "#fff";
+    ctx.font = "bold 35px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("GAME OVER", canvas.width / 2, canvas.height / 2 - 20);
+
+    ctx.font = "20px sans-serif";
+    ctx.fillText("Click or Press Space to Restart", canvas.width / 2, canvas.height / 2 + 20);
+}
+
+// Start the game loop automatically
+loop();
+</script>
+</body>
+</html>
